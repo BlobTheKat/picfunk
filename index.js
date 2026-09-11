@@ -618,7 +618,7 @@ gl.canvas.onmouseout = () => { chover.style.display = 'none' }
 
 const uploadInput2 = document.createElement('input')
 uploadInput2.type = 'file'
-uploadInput2.accept = '.pf'
+uploadInput2.accept = '.pf,.ppf'
 
 const enc = new TextEncoder(), dec = new TextDecoder(), rd = new FileReader()
 const helper = new Uint8Array(8); helper[0] = 255
@@ -676,7 +676,7 @@ function parsePfFileContents(buf, blob, off = 0){
 }
 
 const loadFile = f => {
-	const err = v => { toast('Not a valid .pf file: '+v, '#f00') }
+	const err = v => { toast('Not a valid .ppf file: '+v, '#f00') }
 	if(f.size < 8) return err('too small for 8-byte header')
 	rd.onload = () => {
 		const header = new Uint8Array(rd.result)
@@ -731,7 +731,7 @@ $('#save').onclick = () => {
 	const b = new Blob(res, {type: '@file'}), d = new Date()
 	const pstr = a => a.toString().padStart(2,'0')
 	toast('Exported '+fmtSize(b.size)+'!', '#f08')
-	saveBlob(b, `picfunk-${d.getFullYear()}-${pstr(d.getMonth())}-${pstr(d.getDate())}-at-${pstr(d.getHours())}-${pstr(d.getMinutes())}.pf`)
+	saveBlob(b, `picfunk-${d.getFullYear()}-${pstr(d.getMonth())}-${pstr(d.getDate())}-at-${pstr(d.getHours())}-${pstr(d.getMinutes())}.ppf`)
 }
 
 onkeydown = e => {
