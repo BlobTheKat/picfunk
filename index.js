@@ -183,6 +183,7 @@ function code(){
 	const a = performance.now()
 	gl.shaderSource(fsh, `#version 300 es
 precision highp float;
+precision highp int;
 uniform float t, tMax;
 uniform ivec2 isize;
 uniform vec2 size;
@@ -367,6 +368,7 @@ vec4 main(vec2 uv){
 }`
 code1.value = `#version 300 es
 precision highp float;
+precision highp int;
 
 const float PI = 3.141592653589793;
 const float E = 2.718281828459045;
