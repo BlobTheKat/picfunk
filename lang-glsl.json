@@ -1,0 +1,36 @@
+{
+	"styles": {
+		"types": "color: #e52",
+		"storage": "color: #f45",
+		"keyword": "color: #e39",
+		"macro": "color: #e39; font-style: italic",
+		"int": "color: #46f",
+		"float": "color: #73f",
+		"id": "color: #ccc",
+		"symbols": "color: #fff",
+		"symbols2": "color: #999",
+		"comment": "color: #555",
+		"macroText": "color: #a16; font-style: italic",
+		"invalid": "color: #ccc; text-decoration: 1.5px #ff6060 wavy underline"
+	},
+	"start": "code",
+	"states": {
+		"code": [
+			["//.*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["(^|\\n)\\s*#\\w+", "macro", {"pop": 1, "push": "macro"}],
+			[{"regex": "(true|false)(?!\\w)|(\\d+|0x[0-9a-fA-F]+|0b[01]+|0o[0-7]+)[iu]?(?![\\.\\w])", "flags": "i"}, "int"],
+			[{"regex": "(\\d+\\.\\d*|\\.\\d+)(e[+-]?\\d*)?f?", "flags": "i"}, "float"],
+			["(?!__(?:LINE|FILE|VERSION)__(?!\\w))__\\w+|(?:union|common|partition|active|asm|class|union|enum|typedef|template|this|packed|goto|inline|noinline|volatile|public|static|extern|external|interface|unsigned|input|output)(?!\\w)", "invalid"],
+			["([uib]?vec[234]|mat[234](x[234])?|float|u?int|u?sampler[23]D|void|bool)(?!\\w)", "types"],
+			["(if|else|while|for|discard|return|break|continue|do|while|switch|case|default)(?!\\w)", "keyword"],
+			["(precision|lowp|mediump|highp|const|in|out|inout|uniform|struct)(?!\\w)", "storage"],
+			["[()[\\]!%^&*:<>,/?|~\\-=+]+", "symbols"],
+			["[;.{}]", "symbols2"],
+			["\\w+", "id"]
+		],
+		"macro": [
+			["[^\\n]+", "macroText"],
+			[null, null, {"pop": 1, "push": "code"}]
+		]
+	}
+}

@@ -1,0 +1,238 @@
+{
+	"styles": {
+		"base": "color: #d4d4d4",
+		"comment": "color: #6a9955",
+		"string": "color: #ce9178",
+		"keyword": "color: #c586c0",
+		"modifier": "color: #569cd6",
+		"number": "color: #b5cea8",
+		"type": "color: #4ec9b0",
+		"method": "color: #dcdcaa",
+		"identifier": "color: #9cdcfe",
+		"const": "color: #4fc1ff",
+		"label": "color: #c8c8c8",
+		"regexp": "color: #d16969",
+		"invalid": "color: #d4d4d4; text-decoration: 1.5px #ff6060 wavy underline",
+		"gold": "color: #ffd700",
+		"pink": "color: #da70d6",
+		"blue": "color: #179fff"
+	},
+	"start": "default\npalette:gold,pink,blue\n",
+	"states": {
+		"open": [
+			["\\$?(?<bracket>[(\\[{])", "$2", "open\\n(.*\\n)(?=(?:(?!br|palette).*\\n)*(?:br.|palette):(\\w+),(.*)\\n)", "$1br$<bracket>:$3,$2\n"]
+		],
+		"br(": [
+			["\\)", "$1", ".*,(\\w+)\\n", ""],
+			["\\]", "invalid", {"pop": 1}],
+			[null, null, {"pop": 1}]
+		],
+		"br[": [
+			["\\]", "$1", ".*,(\\w+)\\n", ""],
+			["\\)", "invalid", {"pop": 1}],
+			[null, null, {"pop": 1}]
+		],
+		"br{": [
+			["\\}", "$1", ".*,(\\w+)\\n", ""],
+			["[)\\]]", "invalid", {"push": "afterExpression"}],
+			[null, null, {"pop": 1}]
+		],
+		"default": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["\\s+", null],
+			["default\\s*:", "keyword"],
+			["[\\p{ID_Start}_$][\\p{ID_Continue}_$]*\\s*:", "label"],
+			["(if|while|with|catch|switch)(?![\\p{ID_Continue}_$])", "keyword", {"push": "condition"}],
+			["for(?![\\p{ID_Continue}_$])", "keyword", {"push": "for"}],
+			["(else|try|finally|do|default|break|continue|debugger)(?![\\p{ID_Continue}_$])", "keyword"],
+			["case(?![\\p{ID_Continue}_$])", "keyword", {"push": ["caseEnd", "expectExpression"]}],
+			["import(?![\\p{ID_Continue}_$])", "keyword", {"push": "import"}],
+			["export(?![\\p{ID_Continue}_$])", "keyword", {"push": "export"}],
+			["return(?![\\p{ID_Continue}_$])", "keyword", {"push": "expectOptionalExpression"}],
+			["(throw|await)(?![\\p{ID_Continue}_$])", "keyword", {"push": "expectExpression"}],
+			["(let|const|var)(?![\\p{ID_Continue}_$])", "modifier", {"push": "expectExpression"}],
+			["async(?![\\p{ID_Continue}_$])", "modifier"],
+			["function(?![\\p{ID_Continue}_$])", "modifier", {"push": "function"}],
+			["class(?![\\p{ID_Continue}_$])", "modifier", {"push": ["class", "type"]}],
+			["(?=\\{)", null, {"push": ["default", "open"]}],
+			["(?=\\})", null, "default\\n(?=br)", ""],
+			["\\}", "invalid"],
+			[null, null, {"push": "expectExpression"}]
+		],
+		"condition": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["\\s+", null],
+			["(?=\\()", null, {"pop": 1, "push": ["expectBlock", "expectExpression", "open"]}],
+			[null, null, {"pop": 1}]
+		],
+		"for": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["\\s+", null],
+			["await(?![\\p{ID_Continue}_$])", "keyword"],
+			["(?=\\()", null, {"pop": 1, "push": ["expectBlock", "forHead", "open"]}],
+			[null, null, {"pop": 1}]
+		],
+		"forHead": [
+			["(?=[)\\]}])", null, {"pop": 1}],
+			[null, null, {"push": "expectExpression"}]
+		],
+		"caseEnd": [
+			[null, null, {"pop": 1}]
+		],
+		"expectBlock": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["\\s+", null],
+			["(?=\\{)", null, {"pop": 1, "push": ["default", "open"]}],
+			[null, null, {"pop": 1}]
+		],
+		"import": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["\\s+", null],
+			["(from|as)(?![\\p{ID_Continue}_$])", "keyword"],
+			["#?[\\p{ID_Start}_$][\\p{ID_Continue}_$]*", "identifier"],
+			["[*,]", "base"],
+			["(?=\\{)", null, {"push": ["importNames", "open"]}],
+			[null, null, {"pop": 1}]
+		],
+		"importNames": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["\\s+", null],
+			["(as|default)(?![\\p{ID_Continue}_$])", "keyword"],
+			["#?[\\p{ID_Start}_$][\\p{ID_Continue}_$]*", "identifier"],
+			["\"([^\"\\\\]|\\\\[^]?)*(\"|$)|'([^'\\\\]|\\\\[^]?)*('|$)", "string"],
+			[",", "base"],
+			["(?=\\})", null, {"pop": 1}],
+			["[^]", "invalid"]
+		],
+		"export": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["\\s+", null],
+			["default(?![\\p{ID_Continue}_$])", "keyword", {"pop": 1, "push": "expectExpression"}],
+			["\\*", "base", {"pop": 1, "push": "import"}],
+			["(?=\\{)", null, {"pop": 1, "push": ["exportFrom", "importNames", "open"]}],
+			[null, null, {"pop": 1}]
+		],
+		"exportFrom": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["\\s+", null],
+			["from(?![\\p{ID_Continue}_$])", "keyword", {"pop": 1}],
+			[null, null, {"pop": 1}]
+		],
+		"expectExpression": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["\\s+", null],
+			["\\p{Uppercase_Letter}[\\p{ID_Continue}_$]*(?=\\()|(?:(?:Ui|I)nt(?:8|16|32|64)Array|Float(32|64)Array|ArrayBuffer|DataView|Number|String|Boolean|BigInt|Object|Array|RegExp|Buffer|(?:Async)?(?:Generator)?Function|Symbol|Date|Promise|(?:Range|Type|Syntax|Eval|Aggregate|Reference|URI)?Error|URL|URLSearchParams|Map|Set|Iterator|WeakMap|WeakSet|FinalizationRegistry|Proxy|DOMException|AbortController|AbortSignal|Event|EventTarget|Text(?:En|De)coder|TransformStream(?:DefaultController)?|WritableStream(?:Default(?:Controller|Writer))?|ReadableStream(?:Default(?:Controller|Reader)|BYOBRe(?:ader|quest))?|ReadableByteStreamController|(?:ByteLength|Count)QueuingStrategy|Text(?:En|De)coderStream|(?:C|Dec)ompressionStream|BroadcastChannel|Message(?:Channel|Port|Event)|Blob|File|Performance(?:Entry|Mark|Measure|Observer(?:EntryList)?|ResourceTiming|FormData|Headers|Request|Response)?|WebSocket|SharedArrayBuffer|Navigator|Crypto(?:Key)?|SubtleCrypto|CustomEvent|Math|Atomics|WebAssembly|Reflect|Intl)(?![\\p{ID_Continue}_$])", "type", {"pop": 1, "push": "afterExpression"}],
+			["\"([^\"\\\\]|\\\\[^]?)*(\"|$)|'([^'\\\\]|\\\\[^]?)*('|$)", "string", {"pop": 1, "push": "afterExpression"}],
+			["`([^$`\\\\]|\\\\[^]?|\\$(?!\\{))*", "string", {"pop": 1, "push": ["afterExpression", "template"]}],
+			["(-?Infinity|NaN|(\\d+(\\.\\d*)?|\\.\\d+)([eE][+-]?\\d+)?)[\\p{ID_Continue}_$]*", "number", {"pop": 1, "push": "afterExpression"}],
+			["(?=\\{)", null, {"pop": 1, "push": ["afterExpression", "object", "open"]}],
+			["/(?![*/])([^\\\\/[\\r\\n]|\\\\[^\\r\\n]?|\\[([^\\]\\\\\\r\\n]|\\\\[^\\r\\n]?)*\\]?)+(/[a-zA-Z]*|(?=[\\r\\n]|$))", "regexp", {"pop": 1, "push": "afterExpression"}],
+			["new(?![\\p{ID_Continue}_$])", "keyword", {"pop": 1, "push": ["afterExpression", "type"]}],
+			["class(?![\\p{ID_Continue}_$])", "modifier", {"pop": 1, "push": ["afterExpression", "class", "type"]}],
+			["function(?![\\p{ID_Continue}_$])", "modifier", {"pop": 1, "push": ["afterExpression", "function"]}],
+			["async(?![\\p{ID_Continue}_$]|\\s*[=.,;:)\\]}])", "modifier"],
+			["await(?![\\p{ID_Continue}_$])", "keyword"],
+			["yield(?![\\p{ID_Continue}_$])", "keyword", {"pop": 1, "push": "expectOptionalExpression"}],
+			["\\+\\+|--", "base"],
+			["(typeof|void|delete|var|let|const)(?![\\p{ID_Continue}_$])", "modifier"],
+			["(this|super|null|true|false|undefined)(?![\\p{ID_Continue}_$])", "modifier", {"pop": 1, "push": "afterExpression"}],
+			["#?[\\p{ID_Start}_$][\\p{ID_Continue}_$]*(?=\\s*[(`])", "method", {"pop": 1, "push": "afterExpression"}],
+			["[A-Z_][A-Z0-9_]+(?![\\p{ID_Continue}_$])", "const", {"pop": 1, "push": "afterExpression"}],
+			["#?[\\p{ID_Start}_$][\\p{ID_Continue}_$]*", "identifier", {"pop": 1, "push": "afterExpression"}],
+			["(?=[(\\[])", null, {"pop": 1, "push": ["afterExpression", "expectExpression", "open"]}],
+			["[)\\]]", "invalid", ".*\\n(?=default|object)", ""],
+			["(?=[)\\]])", null, {"pop": 1}],
+			[null, null, {"pop": 1, "push": "afterExpression"}]
+		],
+		"expectOptionalExpression": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["[\\v\\f\\t ]+", null],
+			["(?=[\\r\\n])", null, {"pop": 1, "push": "afterExpression"}],
+			[null, null, {"pop": 1, "push": "expectExpression"}]
+		],
+		"property": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["\\s+", null],
+			["\\p{Uppercase_Letter}[\\p{ID_Continue}_$]*(?=\\()|(?:(?:Ui|I)nt(?:8|16|32|64)Array|Float(32|64)Array|ArrayBuffer|DataView|Number|String|Boolean|BigInt|Object|Array|RegExp|Buffer|(?:Async)?(?:Generator)?Function|Symbol|Date|Promise|(?:Range|Type|Syntax|Eval|Aggregate|Reference|URI)?Error|URL|URLSearchParams|Map|Set|Iterator|WeakMap|WeakSet|FinalizationRegistry|Proxy|DOMException|AbortController|AbortSignal|Event|EventTarget|Text(?:En|De)coder|TransformStream(?:DefaultController)?|WritableStream(?:Default(?:Controller|Writer))?|ReadableStream(?:Default(?:Controller|Reader)|BYOBRe(?:ader|quest))?|ReadableByteStreamController|(?:ByteLength|Count)QueuingStrategy|Text(?:En|De)coderStream|(?:C|Dec)ompressionStream|BroadcastChannel|Message(?:Channel|Port|Event)|Blob|File|Performance(?:Entry|Mark|Measure|Observer(?:EntryList)?|ResourceTiming|FormData|Headers|Request|Response)?|WebSocket|SharedArrayBuffer|Navigator|Crypto(?:Key)?|SubtleCrypto|CustomEvent|Math|Atomics|WebAssembly|Reflect|Intl)(?![\\p{ID_Continue}_$])", "type", {"pop": 1, "push": "afterExpression"}],
+			["#?[\\p{ID_Start}_$][\\p{ID_Continue}_$]*(?=\\s*[(`])", "method", {"pop": 1, "push": "afterExpression"}],
+			["[A-Z_][A-Z0-9_]+(?![\\p{ID_Continue}_$])", "const", {"pop": 1, "push": "afterExpression"}],
+			["#?[\\p{ID_Start}_$][\\p{ID_Continue}_$]*", "identifier", {"pop": 1, "push": "afterExpression"}],
+			[null, null, {"pop": 1, "push": "expectExpression"}]
+		],
+		"afterExpression": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["[\\v\\f\\t ]+", null],
+			["\\+\\+|--", "base"],
+			["(of|in|with)(?![\\p{ID_Continue}_$])", "keyword", {"pop": 1, "push": "expectExpression"}],
+			["instanceof(?![\\p{ID_Continue}_$])", "keyword", {"pop": 1, "push": ["afterExpression", "type"]}],
+			["(?=[(\\[])", null, {"push": ["expectExpression", "open"]}],
+			["[)\\]]", "invalid", ".*\\n(?=default|object)", ""],
+			["(?=[)\\]])", null, {"pop": 1}],
+			["`([^$`\\\\]|\\\\[^]?|\\$(?!\\{))*", "string", {"push": "template"}],
+			["(?=\\})", null, {"pop": 1}],
+			["[\\r\\n]\\s*(?=[?:.&|^%<>=]|\\+(?!\\+)|-(?!-)|/(?![*/])|(in|instanceof)(?![\\p{ID_Continue}_$]))", "base"],
+			["[\\r\\n]\\s*", "base", ".*\\n(?=default|object)", ""],
+			["[\\r\\n]\\s*", "base"],
+			[";", "base", ".*\\n(?=default|object|forHead)", ""],
+			[";", "invalid"],
+			[",", "base", ".*\\n(?=object)", ""],
+			[":", "base", ".*\\ncaseEnd\\n", ""],
+			["=>", "modifier", {"pop": 1, "push": ["expectExpression", "arrowBody"]}],
+			["\\.(?!\\.\\.)", "base", {"pop": 1, "push": "property"}],
+			["([*|&=!?])\\1=?|[+\\-/%^<>*]=?|\\.\\.\\.|[!~?=|&:,]", "base", {"pop": 1, "push": "expectExpression"}],
+			["(?=\\{)", null, ".*\\n(?=default|object|class)", ""],
+			["\\{", "invalid"],
+			["[^]", "invalid", {"pop": 1, "push": "expectExpression"}]
+		],
+		"template": [
+			["([^$`\\\\]|\\\\[^]?|\\$(?!\\{))+", "string"],
+			["(?=\\$\\{)", null, {"push": ["expectExpression", "open"]}],
+			["`", "string", {"pop": 1}]
+		],
+		"arrowBody": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["\\s+", null],
+			["(?=\\{)", null, {"pop": 2, "push": ["afterExpression", "default", "open"]}],
+			[null, null, {"pop": 1}]
+		],
+		"function": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["\\s+", null],
+			["\\*", "modifier"],
+			["[\\p{ID_Start}_$][\\p{ID_Continue}_$]*", "method"],
+			["(?=\\()", null, {"pop": 1, "push": ["expectBlock", "expectExpression", "open"]}],
+			[null, null, {"pop": 1}]
+		],
+		"class": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["\\s+", null],
+			["extends(?![\\p{ID_Continue}_$])", "modifier", {"push": ["afterExpression", "type"]}],
+			["(?=\\{)", null, {"pop": 1, "push": ["object", "open"]}],
+			[null, null, {"pop": 1}]
+		],
+		"type": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["[\\v\\f\\t ]+", null],
+			["(?=(class|function)(?![\\p{ID_Continue}_$]))", null, {"pop": 2, "push": "expectExpression"}],
+			["(?!extends(?![\\p{ID_Continue}_$]))[\\p{ID_Start}_$][\\p{ID_Continue}_$]*", "type", {"pop": 1}],
+			[null, null, {"pop": 1}]
+		],
+		"object": [
+			["//[^\\n]*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["\\s+", null],
+			["static(?![\\p{ID_Continue}_$]|\\s*[(=:,;}])", "modifier", {"push": "expectBlock"}],
+			["(get|set|async)(?![\\p{ID_Continue}_$]|\\s*[(=:,;}])", "modifier"],
+			["\"([^\"\\\\]|\\\\[^]?)*(\"|$)|'([^'\\\\]|\\\\[^]?)*('|$)", "string"],
+			["\\.\\.\\.", "base", {"push": "expectExpression"}],
+			["\\*?#?[\\p{ID_Start}_$][\\p{ID_Continue}_$]*(?=\\s*[(`])", "method"],
+			["[A-Z_][A-Z0-9_]+(?![\\p{ID_Continue}_$])", "const"],
+			["#?[\\p{ID_Start}_$][\\p{ID_Continue}_$]*", "identifier"],
+			["((\\d+(\\.\\d*)?|\\.\\d+)([eE][+-]?\\d+)?)[\\p{ID_Continue}_$]*", "number"],
+			["(?=\\[)", null, {"push": ["expectExpression", "open"]}],
+			["(?=\\()", null, {"push": ["expectBlock", "expectExpression", "open"]}],
+			["(?=\\})", null, {"pop": 1}],
+			["[:=]", "base", {"push": "expectExpression"}],
+			["[,;]", "base"]
+		]
+	}
+}

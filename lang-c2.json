@@ -1,0 +1,33 @@
+{
+	"styles": {
+		"types": "color: #e52",
+		"storage": "color: #f45",
+		"keyword": "color: #e39",
+		"macro": "color: #e39; font-style: italic",
+		"int": "color: #46f",
+		"str": "color: #73f",
+		"id": "color: #ccc",
+		"symbols": "color: #fff",
+		"symbols2": "color: #999",
+		"comment": "color: #555",
+		"macroText": "color: #a16; font-style: italic"
+	},
+	"start": "code",
+	"states": {
+		"code": [
+			["//.*|/\\*([^*]|\\*(?!/))*(\\*/|$)", "comment"],
+			["(^|\\n)\\s*#(\\w+|!)", "macro", {"pop": 1, "push": "macro"}],
+			[{"regex": "(true|false)(?!\\w)|(\\d+[bsilxBSILX]?|0x[0-9a-fA-F]+|0b[01]+|0o[0-7]+|(\\d+\\.\\d*|\\.\\d+)(e[+-]?\\d*)?[hfdHFD]?)(?![\\.\\w])", "flags": "i"}, "int"],
+			[{"regex": "`([^`\\\\]|\\\\[^])*(`|$)|\"([^\"\\\\]|\\\\[^])*(\"|$)|'([^'\\\\]|\\\\.)", "flags": "i"}, "str"],
+			["([A-Z][a-zA-Z0-9_]*|void|char|(?:bool|u?(byte|short|int|x?long)|[ui]size|h?float|double)[234]?)(?!\\w)", "types"],
+			["(if|else|while|for|const|union|struct|return|break|continue|goto|do|while|switch|case|default|sizeof|alignof|export|import|let|defer)(?!\\w)", "keyword"],
+			["[()[\\]!%^&*:<>,/?|~\\-=+]+", "symbols"],
+			["[;.{}]", "symbols2"],
+			["\\w+", "id"]
+		],
+		"macro": [
+			["[^\\n]+", "macroText"],
+			[null, null, {"pop": 1, "push": "code"}]
+		]
+	}
+}
